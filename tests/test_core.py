@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from random import Random
 
@@ -61,6 +62,30 @@ class BehaviorTests(unittest.TestCase):
         behavior.tick(104, cursor_near=True)
         self.assertIs(behavior.fsm.state, State.IDLE)
 
+    def test_widely_spaced_falls_do_not_count_as_consecutive(self):
+        behavior = Behavior(Pet(), 100, Random(1))
+        for now, height in ((100, 40), (116, 40), (117, 0), (118, 40)):
+            behavior.land(now, height)
+            self.assertIs(behavior.fsm.state, State.LANDING)
+        behavior.land(119, 40)
+        self.assertIs(behavior.fsm.state, State.CRYING)
+
+    def test_high_third_fall_cries_after_fainting(self):
+        pet = Pet()
+        pet.settings.quiet = True
+        behavior = Behavior(pet, 100, Random(1))
+        behavior.land(100, 40)
+        behavior.land(101, 40)
+        behavior.land(102, 240)
+        self.assertIs(behavior.fsm.state, State.FAINTED)
+        behavior.tick(105, cursor_near=False)
+        self.assertIs(behavior.fsm.state, State.CRYING)
+        self.assertFalse(behavior.interact("feed", 106))
+        self.assertTrue(behavior.interact("love", 107))
+        self.assertIs(behavior.fsm.state, State.IDLE)
+        behavior.land(108, 40)
+        self.assertIs(behavior.fsm.state, State.LANDING)
+
     def test_care_unlocks_leaf(self):
         pet = Pet()
         for _ in range(5):
@@ -70,6 +95,48 @@ class BehaviorTests(unittest.TestCase):
 
 
 class SaveTests(unittest.TestCase):
+    def test_legacy_backup_migrates_once_and_keeps_progress(self):
+        with tempfile.TemporaryDirectory() as folder:
+            legacy = SaveStore(Path(folder) / "Popo Desktop Companion")
+            store = SaveStore(Path(folder) / "Piko")
+            store.folder.mkdir()
+            pet = Pet(name="Popo", xp=17, last_active=100, position=(-25, 40),
+                      inventory=["leaf", "plain"], outfit="leaf")
+            pet.settings.startup = True
+            pet.needs.satiety = 32
+            legacy.save(pet)
+            legacy.save(pet)
+            legacy.path.write_bytes(b"{broken")
+            original = legacy.backup.read_bytes()
+
+            store.migrate_legacy(legacy.folder)
+            restored = store.load(now=100)
+            self.assertEqual(restored, replace(pet, name="Piko"))
+            self.assertEqual(legacy.backup.read_bytes(), original)
+            self.assertEqual(legacy.path.read_bytes(), b"{broken")
+            restored.xp += 1
+            store.save(restored)
+            store.migrate_legacy(legacy.folder)
+            self.assertEqual(store.load(now=100), restored)
+
+    def test_legacy_migration_preserves_custom_names_and_rejects_future_saves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            legacy = SaveStore(Path(folder) / "Popo Desktop Companion")
+            store = SaveStore(Path(folder) / "Piko")
+            store.folder.mkdir()
+            pet = Pet(name="Sarı", last_active=100)
+            legacy.save(pet)
+            legacy.save(pet)
+            future = b'{"version":999,"pet":{}}'
+            legacy.path.write_bytes(future)
+            with self.assertRaises(FutureSaveError):
+                store.migrate_legacy(legacy.folder)
+            self.assertFalse(store.path.exists())
+            self.assertEqual(legacy.path.read_bytes(), future)
+            legacy.path.unlink()
+            store.migrate_legacy(legacy.folder)
+            self.assertEqual(store.load(now=100), pet)
+
     def test_roundtrip_and_corrupt_main_restores_backup(self):
         with tempfile.TemporaryDirectory() as folder:
             store = SaveStore(Path(folder))
@@ -101,7 +168,7 @@ class SaveTests(unittest.TestCase):
             "needs": {"satiety": float("nan")}, "inventory": [{}, 42, "leaf"],
             "outfit": 12, "position": [False, 5],
         }})
-        self.assertEqual(pet.name, "Popo")
+        self.assertEqual(pet.name, "Piko")
         self.assertEqual(pet.settings.size, 100)
         self.assertFalse(pet.settings.quiet)
         self.assertEqual(pet.needs.satiety, 85)

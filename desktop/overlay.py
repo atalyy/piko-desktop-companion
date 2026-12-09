@@ -32,6 +32,7 @@ class Overlay(QWidget):
         self.character = Character()
         self.gaze = (0.0, 0.0)
         self.facing = 1
+        self.fall_pitch = 0.0
         self.last_frame = monotonic()
         self.press = None
         self.dragging = False
@@ -52,7 +53,7 @@ class Overlay(QWidget):
     def paintEvent(self, event):
         now = monotonic()
         pose, blink = self.animator.sample(self.fsm, now, min(.25, now - self.last_frame),
-                                           self.facing, self.gaze)
+                                           self.facing, self.gaze, fall_pitch=self.fall_pitch)
         self.last_frame = now
         painter = QPainter(self)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
@@ -74,6 +75,9 @@ class Overlay(QWidget):
             return
         point = event.globalPosition().toPoint()
         if not self.dragging and (point - self.press).manhattanLength() >= QApplication.startDragDistance():
+            if self.fsm.state is State.CRYING:
+                self.press = None
+                return
             self.click.stop()
             self.dragging = True
             self.drag_started.emit()

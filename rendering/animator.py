@@ -14,6 +14,7 @@ class Pose:
     arm: float = 0
     gaze_x: float = 0
     gaze_y: float = 0
+    prone: float = 0
 
 
 class Animator:
@@ -23,7 +24,7 @@ class Animator:
         self.pose = Pose()
 
     def sample(self, fsm: StateMachine, now: float, dt: float, facing: int,
-               gaze: tuple[float, float]) -> tuple[Pose, float]:
+               gaze: tuple[float, float], *, fall_pitch: float = 0.0) -> tuple[Pose, float]:
         state = fsm.state
         t = max(0, now - fsm.started)
         breath = sin(now * (1.9 if state is State.SLEEPING else 2.6))
@@ -52,12 +53,17 @@ class Animator:
         elif state is State.FALLING:
             target.stretch += .15
             target.arm = 8
+            target.prone = .65 * fall_pitch
         elif state is State.LANDING:
             target.stretch -= .27 * max(0, 1 - t / .28)
         elif state is State.FAINTED:
-            target.stretch = -.24 - .12 * exp(-10 * t)
-            target.lean = facing * 24
-            target.arm = -4
+            target.stretch = -.12 * exp(-10 * t)
+            target.prone = 1
+        elif state is State.CRYING:
+            sob = sin(t * 11)
+            target.stretch = -.08 + .035 * sob
+            target.lean = sob * 3
+            target.arm = 2 * sob
 
         ease = 1 - exp(-18 * dt)
         for field in fields(Pose):

@@ -3,4 +3,5 @@ __pycache__/
 *.py[cod]
 build/
 dist/
-/popo-reference.png
+/piko-reference.png
+/piko-reference-clean.png

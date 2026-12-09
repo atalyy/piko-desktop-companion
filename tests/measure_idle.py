@@ -23,7 +23,7 @@ def delay(milliseconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds", type=int, default=30)
-    parser.add_argument("--preview", type=Path, help="Save a transparent capture of Popo")
+    parser.add_argument("--preview", type=Path, help="Save a transparent capture of Piko")
     args = parser.parse_args()
     if args.seconds < 1:
         parser.error("--seconds must be positive")

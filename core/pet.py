@@ -18,7 +18,7 @@ class Settings:
 
 @dataclass
 class Pet:
-    name: str = "Popo"
+    name: str = "Piko"
     needs: Needs = field(default_factory=Needs)
     settings: Settings = field(default_factory=Settings)
     age_seconds: float = 0

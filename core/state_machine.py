@@ -18,6 +18,7 @@ class State(Enum):
     FALLING = auto()
     LANDING = auto()
     FAINTED = auto()
+    CRYING = auto()
     YAWNING = auto()
 
 

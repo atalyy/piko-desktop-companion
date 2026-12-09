@@ -63,10 +63,11 @@ class DesktopTests(unittest.TestCase):
         self.assertIs(self.companion.fsm.state, State.FALLING)
         work = self.companion.screens.work_at(self.overlay.geometry().center())
         deadline = monotonic() + 2
-        while self.overlay.geometry().bottom() != work.bottom() and monotonic() < deadline:
-            QTest.qWait(40)
+        while self.companion.fsm.state is State.FALLING and monotonic() < deadline:
+            QTest.qWait(20)
         self.assertEqual(self.overlay.geometry().bottom(), work.bottom())
         self.assertIs(self.companion.fsm.state, State.LANDING)
+        self.assertEqual(self.overlay.animator.pose.prone, 0)
         self.companion.toggle()
         self.assertFalse(self.companion.frame.isActive())
         self.assertFalse(self.overlay.isVisible())
@@ -90,12 +91,36 @@ class DesktopTests(unittest.TestCase):
         self.companion.care("love")
         QTest.qWait(650)
         self.assertIs(self.companion.fsm.state, State.FAINTED)
+        self.assertGreater(self.overlay.animator.pose.prone, .95)
         self.assertEqual(self.overlay.pos(), landing)
         self.assertEqual(self.companion.pet.needs.bond, 10)
         deadline = monotonic() + 4
         while self.companion.fsm.state is State.FAINTED and monotonic() < deadline:
             QTest.qWait(40)
         self.assertIs(self.companion.fsm.state, State.IDLE)
+        QTest.qWait(450)
+        self.assertLess(self.overlay.animator.pose.prone, .05)
+
+    def test_three_consecutive_drops_cry_until_clicked(self):
+        point = self.overlay.rect().center()
+        for expected in (State.LANDING, State.LANDING, State.CRYING):
+            QTest.mousePress(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+            QTest.mouseMove(self.overlay, point - QPoint(0, 65))
+            QTest.mouseRelease(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+            self.assertIs(self.companion.fsm.state, State.FALLING)
+            deadline = monotonic() + 2
+            while self.companion.fsm.state is State.FALLING and monotonic() < deadline:
+                QTest.qWait(20)
+            self.assertIs(self.companion.fsm.state, expected)
+        landing = self.overlay.pos()
+        QTest.qWait(500)
+        self.assertEqual(self.overlay.pos(), landing)
+        self.assertIs(self.companion.fsm.state, State.CRYING)
+        QTest.mouseClick(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+        QTest.qWait(self.app.doubleClickInterval() + 220)
+        self.assertIs(self.companion.fsm.state, State.WALKING)
+        self.assertNotEqual(self.overlay.pos(), landing)
+        self.assertEqual(self.companion.pet.needs.bond, 12)
 
     def test_roaming_moves_within_work_area(self):
         work = self.companion.screens.work_at(self.overlay.geometry().center())
@@ -118,7 +143,7 @@ class DesktopTests(unittest.TestCase):
 
         QTimer.singleShot(100, close_panel)
         QTest.mouseDClick(self.overlay, Qt.MouseButton.LeftButton, pos=self.overlay.rect().center())
-        self.assertEqual(dialogs, ["Popo"])
+        self.assertEqual(dialogs, ["Piko"])
         self.assertEqual(self.companion.pet.needs.bond, 10)
 
         QTest.mouseClick(self.overlay, Qt.MouseButton.RightButton, pos=self.overlay.rect().center())

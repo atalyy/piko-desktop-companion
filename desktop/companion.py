@@ -6,7 +6,7 @@ from PySide6.QtCore import QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QMessageBox
 
-from core.behavior import Behavior
+from core.behavior import HIGH_FALL_HEIGHT, Behavior
 from core.state_machine import State
 from desktop.audio import Audio
 from desktop.fullscreen_detector import FullscreenDetector
@@ -104,6 +104,7 @@ class Companion(QObject):
         self.fx, self.fy = float(self.overlay.x()), float(self.overlay.y())
         self.release_y = self.overlay.y()
         self.vertical_speed = 0
+        self.overlay.fall_pitch = 0
         self.fsm.enter(State.FALLING, monotonic())
         if self.overlay.isVisible():
             self.frame.start(25)
@@ -133,9 +134,12 @@ class Companion(QObject):
             self.vertical_speed = min(1400, self.vertical_speed + 1500 * elapsed)
             self.fy += self.vertical_speed * elapsed
             floor = work.bottom() - size.height() + 1
+            drop_height = (floor - self.release_y) / overlay.scale
+            remaining = max(0, floor - self.fy) / overlay.scale
+            overlay.fall_pitch = max(0, 1 - remaining / 110) if drop_height >= HIGH_FALL_HEIGHT else 0
             if self.fy >= floor:
                 self.fy = floor
-                self.behavior.land(now, (floor - self.release_y) / overlay.scale)
+                self.behavior.land(now, drop_height)
             overlay.move(clamp(QPoint(overlay.x(), round(self.fy)), work, size))
         overlay.facing = self.behavior.direction
         if nearby and not self.pet.settings.quiet:
@@ -151,6 +155,8 @@ class Companion(QObject):
                             State.YAWNING}
         blinking = -.18 <= now - overlay.animator.next_blink <= .25
         interval = 25 if animate or blinking else 84 if nearby else 150
+        if state is State.CRYING:
+            interval = 50
         if self.frame.interval() != interval:
             self.frame.setInterval(interval)
 
@@ -186,7 +192,7 @@ class Companion(QObject):
     def speak(self, key):
         now = monotonic()
         if (self.pet.settings.quiet or not self.pet.settings.speech or not self.overlay.isVisible()
-                or self.fsm.state in {State.DRAGGED, State.SLEEPING, State.FAINTED}
+                or self.fsm.state in {State.DRAGGED, State.SLEEPING, State.FAINTED, State.CRYING}
                 or self.bubble.isVisible() or now - self.last_spoken.get(key, -1000) < 300):
             return
         self.last_spoken[key] = now

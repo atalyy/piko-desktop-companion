@@ -5,6 +5,8 @@ from core.state_machine import State, StateMachine
 
 HIGH_FALL_HEIGHT = 180
 FAINT_DURATION = 3.0
+FALL_STREAK_WINDOW = 15.0
+FALLS_BEFORE_CRYING = 3
 
 
 class Behavior:
@@ -17,6 +19,8 @@ class Behavior:
         self.sleep_requested = False
         self.cursor_near = False
         self.next_curiosity = now
+        self.fall_streak = 0
+        self.last_fall = float("-inf")
 
     @property
     def speed(self) -> float:
@@ -28,14 +32,31 @@ class Behavior:
         self.next_move = now + self.random.uniform(10, 24) * 50 / movement
 
     def land(self, now: float, drop_height: float) -> None:
+        if drop_height > 0:
+            if now - self.last_fall > FALL_STREAK_WINDOW:
+                self.fall_streak = 0
+            self.fall_streak += 1
+            self.last_fall = now
         if drop_height >= HIGH_FALL_HEIGHT:
             self.fsm.enter(State.FAINTED, now, FAINT_DURATION)
+        elif self.fall_streak >= FALLS_BEFORE_CRYING:
+            self.fsm.enter(State.CRYING, now)
         else:
             self.fsm.enter(State.LANDING, now, .32)
 
     def interact(self, action: str, now: float) -> bool:
         if self.fsm.state in {State.DRAGGED, State.FALLING, State.FAINTED}:
             return False
+        if self.fsm.state is State.CRYING:
+            if action != "love":
+                return False
+            self.pet.care(action)
+            self.fall_streak = 0
+            if self.pet.settings.quiet or not self.pet.settings.movement:
+                self.rest(now)
+            else:
+                self.fsm.enter(State.WALKING, now, 2)
+            return True
         self.pet.care(action)
         self.sleep_requested = action == "sleep"
         state, duration = {
@@ -62,6 +83,8 @@ class Behavior:
             duration = 180 if self.sleep_requested else 65
             self.sleep_requested = False
             self.fsm.enter(State.SLEEPING, now, duration)
+        elif state is State.FAINTED and self.fsm.expired(now) and self.fall_streak >= FALLS_BEFORE_CRYING:
+            self.fsm.enter(State.CRYING, now)
         elif state is not State.IDLE and self.fsm.expired(now):
             self.rest(now)
         elif state in {State.WALKING, State.RUNNING, State.CURIOUS} and settings.quiet:

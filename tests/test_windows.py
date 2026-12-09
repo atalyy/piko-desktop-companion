@@ -7,7 +7,7 @@ from ctypes import wintypes as wt
 from pathlib import Path
 
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from core.persistence import SaveStore
 from core.pet import Pet
@@ -16,6 +16,19 @@ from desktop.companion import Companion
 
 @unittest.skipUnless(sys.platform == "win32", "Native Windows checks")
 class WindowsTests(unittest.TestCase):
+    def test_tray_uses_piko_brand_and_toggles_overlay(self):
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            self.skipTest("Windows system tray is unavailable")
+        tray = self.companion.tray
+        self.assertTrue(tray.isVisible())
+        self.assertEqual(tray.toolTip(), "Piko — Desktop Companion")
+        self.assertEqual(self.companion.visibility.text(), "Piko’yu gizle")
+        tray.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
+        self.assertFalse(self.overlay.isVisible())
+        self.assertEqual(self.companion.visibility.text(), "Piko’yu göster")
+        self.companion.visibility.trigger()
+        self.assertTrue(self.overlay.isVisible())
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])

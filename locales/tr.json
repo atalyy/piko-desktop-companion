@@ -1,5 +1,5 @@
 {
-  "app": "Popo — Desktop Companion",
+  "app": "Piko — Desktop Companion",
   "feed": "Besle",
   "love": "Sev",
   "play": "Oyna",
@@ -8,8 +8,8 @@
   "wardrobe": "Gardırop",
   "settings": "Ayarlar",
   "status": "Durum",
-  "show": "Popo’yu göster",
-  "hide": "Popo’yu gizle",
+  "show": "Piko’yu göster",
+  "hide": "Piko’yu gizle",
   "quit": "Çıkış",
   "name": "Karakter adı",
   "size": "Boyut",
@@ -42,6 +42,6 @@
   "happy_chat": "Hihi!",
   "save_error": "Kayıt yazılamadı.",
   "startup_error": "Windows başlangıç ayarı değiştirilemedi.",
-  "load_error": "Kayıt açılamadı. Kayıt dosyasını denetleyip Popo’yu yeniden başlat.",
-  "future_save": "Bu kayıt daha yeni bir Popo sürümüne ait."
+  "load_error": "Kayıt açılamadı. Kayıt dosyasını denetleyip Piko’yu yeniden başlat.",
+  "future_save": "Bu kayıt daha yeni bir Piko sürümüne ait."
 }

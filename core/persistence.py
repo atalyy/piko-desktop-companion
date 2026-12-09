@@ -10,6 +10,7 @@ from core.pet import Pet, Settings
 
 VERSION = 1
 OUTFITS = {"plain", "leaf"}
+LEGACY_DATA_FOLDER = "Popo Desktop Companion"
 
 
 class FutureSaveError(ValueError):
@@ -18,7 +19,7 @@ class FutureSaveError(ValueError):
 
 def data_folder() -> Path:
     root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    return root / "Popo Desktop Companion"
+    return root / "Piko"
 
 
 def number(value, default, low, high):
@@ -72,7 +73,7 @@ def decode(raw: dict) -> Pet:
 
 
 def atomic_write(path: Path, content: bytes) -> None:
-    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".popo-")
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".piko-")
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(content)
@@ -88,6 +89,38 @@ class SaveStore:
         self.folder = folder
         self.path = folder / "pet.json"
         self.backup = folder / "pet.backup.json"
+
+    def migrate_legacy(self, legacy_folder: Path) -> None:
+        """Import a legacy save while both application locks are held."""
+        for path in (self.path, self.backup):
+            try:
+                path.stat()
+            except FileNotFoundError:
+                continue
+            return
+
+        legacy = SaveStore(legacy_folder)
+        found = False
+        for path in (legacy.path, legacy.backup):
+            try:
+                content = path.read_bytes()
+            except FileNotFoundError:
+                continue
+            found = True
+            try:
+                raw = json.loads(content)
+                decode(raw)
+            except FutureSaveError:
+                raise
+            except (ValueError, RecursionError):
+                continue
+            if raw["pet"].get("name") == "Popo":
+                raw["pet"]["name"] = Pet().name
+                content = json.dumps(raw, ensure_ascii=False, indent=2).encode("utf-8")
+            atomic_write(self.path, content)
+            return
+        if found:
+            raise OSError("No readable legacy save")
 
     def load(self, now: float | None = None) -> Pet:
         now = time() if now is None else now

@@ -158,17 +158,21 @@ class Character:
         self._layer(p, "shadow", 20, 107, 94, 13)
         p.setOpacity(1)
         if state is State.FAINTED:
-            self._dizzy_stars(p, t)
+            self._dizzy_stars(p, t, pose.prone)
         p.translate(0, -pose.lift)
+        p.translate(67, FOOT)
+        p.scale(1 + .05 * pose.prone, 1 - .49 * pose.prone)
+        p.translate(-67, -FOOT)
 
         resting = state in {State.SITTING, State.SLEEPING}
         if not resting:
             for side in (-1, 1):
                 step = side * pose.stride
-                self._limb(p, "foot", 66 + side * 19 + step * .52, 94 - max(0, step) * .52,
-                           23, 20, step + side * 3, side > 0)
+                x = 66 + side * (19 + 12 * pose.prone) + step * .52
+                y = 94 - max(0, step) * .52 - 86 * pose.prone
+                self._limb(p, "foot", x, y, 23, 20, step + side * (3 + 17 * pose.prone), side > 0)
         p.translate(67, 103)
-        p.rotate(pose.lean)
+        p.rotate(pose.lean * (1 - pose.prone))
         p.scale(1 - .47 * pose.stretch, 1 + pose.stretch)
         p.translate(-67, -103)
         self._layer(p, "body", 15, 7, 104, 100)
@@ -176,11 +180,19 @@ class Character:
         for side in (-1, 1):
             # Alternating arm swings let each cheek-side paw move on its own pivot.
             arm_lift = pose.arm + side * pose.stride * .75
-            self._limb(p, "arm", 66 + side * 43, 58.3 + side * 1.5 - arm_lift * .56,
-                       21, 24, -side * (5 + arm_lift * 4), side > 0)
+            x = 66 + side * (43 - 4 * pose.prone)
+            y = 58.3 + side * 1.5 - arm_lift * .56 + 17 * pose.prone
+            self._limb(p, "arm", x, y, 21, 24, -side * (5 + arm_lift * 4 + 22 * pose.prone), side > 0)
         if outfit == "leaf":
             self._leaf(p)
-        self._face(p, pose, state, blink, t)
+        # The face foreshortens toward the floor as the crown and back come into view.
+        opacity = min(1, max(0, 1.65 - 2.2 * pose.prone))
+        if opacity:
+            p.setOpacity(opacity)
+            p.translate(0, 64 + 30 * pose.prone)
+            p.scale(1, 1 - .9 * pose.prone)
+            p.translate(0, -64)
+            self._face(p, pose, state, blink, t)
         p.restore()
         if resting:
             p.save()
@@ -195,9 +207,9 @@ class Character:
         leaf.cubicTo(82, 11, 75, 16, 67, 14)
         fill(p, leaf, QColor("#73c97a"), "#368958")
 
-    def _dizzy_stars(self, p, t):
+    def _dizzy_stars(self, p, t, prone):
         for phase in (t * 3.2, t * 3.2 + pi):
-            x, y = 67 + 27 * cos(phase), 13 + 5 * sin(phase)
+            x, y = 67 + 27 * cos(phase), 13 + 39 * prone + 5 * sin(phase)
             radius = 5 + sin(phase)
             star = QPainterPath(QPointF(x, y - radius))
             star.quadTo(x + 1.4, y - 1.4, x + radius, y)
@@ -210,11 +222,9 @@ class Character:
         if state is State.FAINTED:
             self._fainted_face(p)
             return
-        for x, y in ((30, 52), (104, 44)):
-            for dx in (0, 4.5):
-                cheek = QPainterPath(QPointF(x + dx, y + 2.2))
-                cheek.lineTo(x + dx + 2, y - 1.3)
-                stroke(p, cheek, "#f88f7c", 2.3)
+        if state is State.CRYING:
+            self._crying_face(p, t)
+            return
 
         sleeping = state is State.SLEEPING
         yawning = state is State.YAWNING
@@ -242,7 +252,7 @@ class Character:
                             x + 5, y + (7 if relaxed else 2), x + 12, y + (0 if relaxed else -1))
                 stroke(p, eye, INK, 1.9)
             else:
-                # The wide, tapered smile lines are the eyes in Popo's main pose.
+                # The wide, tapered smile lines are the eyes in Piko's main pose.
                 arch = 7.6 - blink * 6
                 y += pose.gaze_y * .22
                 x += pose.gaze_x * .27
@@ -260,6 +270,28 @@ class Character:
             self._round_mouth(p, pose, state, t)
         else:
             self._grin(p, pose, state, t)
+
+    def _crying_face(self, p, t):
+        for side in (-1, 1):
+            x = 67 + side * 22
+            eye = QPainterPath(QPointF(x - 10, 45 - side * 2))
+            eye.quadTo(x, 39, x + 10, 45 + side * 2)
+            stroke(p, eye, INK, 2.4)
+            phase = (t * 1.8 + (0 if side < 0 else .45)) % 1
+            tx, ty = x + side * (7 + 6 * phase), 48 + 31 * phase
+            tear = QPainterPath(QPointF(tx, ty))
+            tear.cubicTo(tx + 2, ty + 4, tx + 5, ty + 6, tx + 5, ty + 9)
+            tear.cubicTo(tx + 5, ty + 15, tx - 5, ty + 15, tx - 5, ty + 9)
+            tear.cubicTo(tx - 5, ty + 6, tx - 2, ty + 4, tx, ty)
+            p.save()
+            p.setOpacity(p.opacity() * min(1, phase * 8, (1 - phase) * 5))
+            fill(p, tear, QColor("#93e5fc"), "#478cbe", 1.2)
+            ellipse(p, QColor("#e9fbff"), tx - 2.6, ty + 7, 2, 3.2)
+            p.restore()
+        height = 12 + 7 * abs(sin(t * 8))
+        mouth = QPainterPath()
+        mouth.addEllipse(QRectF(56, 61, 22, height))
+        self._paint_mouth(p, mouth, 61, 61 + height)
 
     def _fainted_face(self, p):
         for x, y in ((46, 44), (86, 42)):
