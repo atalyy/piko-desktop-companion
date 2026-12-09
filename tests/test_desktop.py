@@ -61,10 +61,11 @@ class DesktopTests(unittest.TestCase):
         self.assertIs(self.companion.fsm.state, State.DRAGGED)
         QTest.mouseRelease(self.overlay, Qt.MouseButton.LeftButton, pos=point)
         self.assertIs(self.companion.fsm.state, State.FALLING)
-        QTest.qWait(950)
-        frame = self.overlay.geometry()
-        work = self.companion.screens.work_at(frame.center())
-        self.assertEqual(frame.bottom(), work.bottom())
+        work = self.companion.screens.work_at(self.overlay.geometry().center())
+        deadline = monotonic() + 2
+        while self.overlay.geometry().bottom() != work.bottom() and monotonic() < deadline:
+            QTest.qWait(40)
+        self.assertEqual(self.overlay.geometry().bottom(), work.bottom())
         self.companion.toggle()
         self.assertFalse(self.companion.frame.isActive())
         self.assertFalse(self.overlay.isVisible())

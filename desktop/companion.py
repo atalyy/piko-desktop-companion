@@ -93,6 +93,7 @@ class Companion(QObject):
     def drag_start(self):
         self.fsm.enter(State.DRAGGED, monotonic())
         self.bubble.hide()
+        self.frame.start(25)
 
     def drag_move(self, position, cursor):
         work = self.screens.work_at(cursor)
@@ -102,6 +103,8 @@ class Companion(QObject):
         self.fx, self.fy = float(self.overlay.x()), float(self.overlay.y())
         self.vertical_speed = 0
         self.fsm.enter(State.FALLING, monotonic())
+        if self.overlay.isVisible():
+            self.frame.start(25)
         self.flush.start(5000)
 
     def tick(self):

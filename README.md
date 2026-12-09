@@ -1,6 +1,6 @@
 # Popo — Desktop Companion
 
-Popo, Windows masaüstünde yaşayan sarı bir sanal evcil hayvan. Görev çubuğunun üzerinde dolaşır, imlece bakar, dinlenir ve ilgiye tepki verir. Gövdesi, kolları, ayakları, gözleri, ağzı ve dili QPainter ile çizilir. Varsayılan karakter yüksekliği yaklaşık 100 mantıksal pikseldir.
+Popo, Windows masaüstünde yaşayan sarı bir sanal evcil hayvan. Görev çubuğunun üzerinde dolaşır, imlece bakar, dinlenir ve ilgiye tepki verir. QPainter ile çizilen gövde, uzuvlar ve yüz, Popo’nun referans sayfasındaki yuvarlak formu, kahverengi konturu, gülen gözleri ve pembe dili temel alır. Varsayılan karakter yüksekliği yaklaşık 100 mantıksal pikseldir.
 
 ## Kurulum
 
