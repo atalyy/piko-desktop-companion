@@ -23,7 +23,7 @@ Konsol penceresi olmadan başlatmak için `Start-Process .\.venv\Scripts\pythonw
 | Sol tık | Sev, mutluluğu ve bağlılığı artır |
 | Çift tık | İhtiyaçlar, yaş ve deneyim panelini aç |
 | Sağ tık | Besle, sev, oyna, temizle, uyut ve diğer seçenekleri aç |
-| Sürükle ve bırak | Popo’yu taşı, bırakınca çalışma alanının tabanına inmesini izle |
+| Sürükle ve bırak | Popo’yu taşı. Yüksekten düşerse yere indiğinde 3 saniye baygın kalır |
 | İmleci yaklaştır | Popo’nun bakışını ve merak tepkisini tetikle |
 | Tepsi simgesine sol tık | Popo’yu gizle veya göster |
 

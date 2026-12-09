@@ -3,6 +3,9 @@ from random import Random
 from core.pet import Pet
 from core.state_machine import State, StateMachine
 
+HIGH_FALL_HEIGHT = 180
+FAINT_DURATION = 3.0
+
 
 class Behavior:
     def __init__(self, pet: Pet, now: float, random: Random | None = None):
@@ -24,9 +27,15 @@ class Behavior:
         movement = max(1, self.pet.settings.movement)
         self.next_move = now + self.random.uniform(10, 24) * 50 / movement
 
-    def interact(self, action: str, now: float) -> None:
-        if self.fsm.state in {State.DRAGGED, State.FALLING}:
-            return
+    def land(self, now: float, drop_height: float) -> None:
+        if drop_height >= HIGH_FALL_HEIGHT:
+            self.fsm.enter(State.FAINTED, now, FAINT_DURATION)
+        else:
+            self.fsm.enter(State.LANDING, now, .32)
+
+    def interact(self, action: str, now: float) -> bool:
+        if self.fsm.state in {State.DRAGGED, State.FALLING, State.FAINTED}:
+            return False
         self.pet.care(action)
         self.sleep_requested = action == "sleep"
         state, duration = {
@@ -37,6 +46,7 @@ class Behavior:
             "sleep": (State.YAWNING, 1.35),
         }[action]
         self.fsm.enter(state, now, duration)
+        return True
 
     def tick(self, now: float, *, cursor_near: bool) -> None:
         settings = self.pet.settings

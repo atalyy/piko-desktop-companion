@@ -1,4 +1,4 @@
-from math import pi, sin
+from math import cos, pi, sin
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
@@ -157,6 +157,8 @@ class Character:
         p.setOpacity(max(0.2, 1 - pose.lift * .027))
         self._layer(p, "shadow", 20, 107, 94, 13)
         p.setOpacity(1)
+        if state is State.FAINTED:
+            self._dizzy_stars(p, t)
         p.translate(0, -pose.lift)
 
         resting = state in {State.SITTING, State.SLEEPING}
@@ -193,7 +195,21 @@ class Character:
         leaf.cubicTo(82, 11, 75, 16, 67, 14)
         fill(p, leaf, QColor("#73c97a"), "#368958")
 
+    def _dizzy_stars(self, p, t):
+        for phase in (t * 3.2, t * 3.2 + pi):
+            x, y = 67 + 27 * cos(phase), 13 + 5 * sin(phase)
+            radius = 5 + sin(phase)
+            star = QPainterPath(QPointF(x, y - radius))
+            star.quadTo(x + 1.4, y - 1.4, x + radius, y)
+            star.quadTo(x + 1.4, y + 1.4, x, y + radius)
+            star.quadTo(x - 1.4, y + 1.4, x - radius, y)
+            star.quadTo(x - 1.4, y - 1.4, x, y - radius)
+            fill(p, star, QColor("#ffe17b"), "#cc771c", 1.1)
+
     def _face(self, p, pose, state, blink, t):
+        if state is State.FAINTED:
+            self._fainted_face(p)
+            return
         for x, y in ((30, 52), (104, 44)):
             for dx in (0, 4.5):
                 cheek = QPainterPath(QPointF(x + dx, y + 2.2))
@@ -244,6 +260,17 @@ class Character:
             self._round_mouth(p, pose, state, t)
         else:
             self._grin(p, pose, state, t)
+
+    def _fainted_face(self, p):
+        for x, y in ((46, 44), (86, 42)):
+            eye = QPainterPath(QPointF(x - 4.5, y - 4.5))
+            eye.lineTo(x + 4.5, y + 4.5)
+            eye.moveTo(x - 4.5, y + 4.5)
+            eye.lineTo(x + 4.5, y - 4.5)
+            stroke(p, eye, INK, 2.3)
+        mouth = QPainterPath()
+        mouth.addEllipse(QRectF(59, 64, 16, 8))
+        self._paint_mouth(p, mouth, 64, 72)
 
     def _open_eye(self, p, x, y, pose, blink):
         height = 17 * (1 - blink * .76)

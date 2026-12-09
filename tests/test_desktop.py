@@ -66,11 +66,36 @@ class DesktopTests(unittest.TestCase):
         while self.overlay.geometry().bottom() != work.bottom() and monotonic() < deadline:
             QTest.qWait(40)
         self.assertEqual(self.overlay.geometry().bottom(), work.bottom())
+        self.assertIs(self.companion.fsm.state, State.LANDING)
         self.companion.toggle()
         self.assertFalse(self.companion.frame.isActive())
         self.assertFalse(self.overlay.isVisible())
         self.companion.toggle()
         self.assertTrue(self.companion.frame.isActive())
+
+    def test_high_fall_stays_fainted_then_recovers(self):
+        point = self.overlay.rect().center()
+        QTest.mousePress(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+        QTest.mouseMove(self.overlay, point - QPoint(0, 240))
+        QTest.mouseRelease(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+        self.assertIs(self.companion.fsm.state, State.FALLING)
+        deadline = monotonic() + 2
+        while self.companion.fsm.state is State.FALLING and monotonic() < deadline:
+            QTest.qWait(20)
+        self.assertIs(self.companion.fsm.state, State.FAINTED)
+        landing = self.overlay.pos()
+        QTest.mousePress(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+        QTest.mouseMove(self.overlay, point - QPoint(0, 90))
+        QTest.mouseRelease(self.overlay, Qt.MouseButton.LeftButton, pos=point)
+        self.companion.care("love")
+        QTest.qWait(650)
+        self.assertIs(self.companion.fsm.state, State.FAINTED)
+        self.assertEqual(self.overlay.pos(), landing)
+        self.assertEqual(self.companion.pet.needs.bond, 10)
+        deadline = monotonic() + 4
+        while self.companion.fsm.state is State.FAINTED and monotonic() < deadline:
+            QTest.qWait(40)
+        self.assertIs(self.companion.fsm.state, State.IDLE)
 
     def test_roaming_moves_within_work_area(self):
         work = self.companion.screens.work_at(self.overlay.geometry().center())

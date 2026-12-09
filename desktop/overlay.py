@@ -64,7 +64,7 @@ class Overlay(QWidget):
         painter.end()
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
+        if event.button() == Qt.MouseButton.LeftButton and self.fsm.state is not State.FAINTED:
             self.press = event.globalPosition().toPoint()
             self.offset = self.press - self.pos()
             self.double_click = False

@@ -54,6 +54,10 @@ class Animator:
             target.arm = 8
         elif state is State.LANDING:
             target.stretch -= .27 * max(0, 1 - t / .28)
+        elif state is State.FAINTED:
+            target.stretch = -.24 - .12 * exp(-10 * t)
+            target.lean = facing * 24
+            target.arm = -4
 
         ease = 1 - exp(-18 * dt)
         for field in fields(Pose):

@@ -42,6 +42,7 @@ class Companion(QObject):
         self.last_spoken = {}
         self.next_speech = now + 70
         self.vertical_speed = 0.0
+        self.release_y = 0
         if pet.position:
             self.overlay.move(QPoint(*pet.position))
             self.snap_to_screen()
@@ -101,6 +102,7 @@ class Companion(QObject):
 
     def drag_end(self):
         self.fx, self.fy = float(self.overlay.x()), float(self.overlay.y())
+        self.release_y = self.overlay.y()
         self.vertical_speed = 0
         self.fsm.enter(State.FALLING, monotonic())
         if self.overlay.isVisible():
@@ -133,7 +135,7 @@ class Companion(QObject):
             floor = work.bottom() - size.height() + 1
             if self.fy >= floor:
                 self.fy = floor
-                self.fsm.enter(State.LANDING, now, .32)
+                self.behavior.land(now, (floor - self.release_y) / overlay.scale)
             overlay.move(clamp(QPoint(overlay.x(), round(self.fy)), work, size))
         overlay.facing = self.behavior.direction
         if nearby and not self.pet.settings.quiet:
@@ -145,7 +147,8 @@ class Companion(QObject):
             self.bubble.follow(overlay, work)
         overlay.update()
         animate = state in {State.WALKING, State.RUNNING, State.DRAGGED, State.FALLING,
-                            State.LANDING, State.HAPPY, State.PLAYING, State.EATING, State.YAWNING}
+                            State.LANDING, State.FAINTED, State.HAPPY, State.PLAYING, State.EATING,
+                            State.YAWNING}
         blinking = -.18 <= now - overlay.animator.next_blink <= .25
         interval = 25 if animate or blinking else 84 if nearby else 150
         if self.frame.interval() != interval:
@@ -183,7 +186,7 @@ class Companion(QObject):
     def speak(self, key):
         now = monotonic()
         if (self.pet.settings.quiet or not self.pet.settings.speech or not self.overlay.isVisible()
-                or self.fsm.state in {State.DRAGGED, State.SLEEPING}
+                or self.fsm.state in {State.DRAGGED, State.SLEEPING, State.FAINTED}
                 or self.bubble.isVisible() or now - self.last_spoken.get(key, -1000) < 300):
             return
         self.last_spoken[key] = now
@@ -193,9 +196,8 @@ class Companion(QObject):
         self.bubble_timeout.start(2800)
 
     def care(self, action):
-        if self.fsm.state in {State.DRAGGED, State.FALLING}:
+        if not self.behavior.interact(action, monotonic()):
             return
-        self.behavior.interact(action, monotonic())
         if action == "love":
             self.speak("happy_chat")
         elif action == "sleep":

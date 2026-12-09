@@ -50,6 +50,17 @@ class BehaviorTests(unittest.TestCase):
         behavior.tick(116, cursor_near=True)
         self.assertIs(behavior.fsm.state, State.SITTING)
 
+    def test_fall_height_and_faint_duration(self):
+        behavior = Behavior(Pet(), 100, Random(1))
+        behavior.land(100, 179)
+        self.assertIs(behavior.fsm.state, State.LANDING)
+        behavior.land(101, 180)
+        self.assertIs(behavior.fsm.state, State.FAINTED)
+        behavior.tick(103.99, cursor_near=True)
+        self.assertIs(behavior.fsm.state, State.FAINTED)
+        behavior.tick(104, cursor_near=True)
+        self.assertIs(behavior.fsm.state, State.IDLE)
+
     def test_care_unlocks_leaf(self):
         pet = Pet()
         for _ in range(5):
