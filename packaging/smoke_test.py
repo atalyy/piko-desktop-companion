@@ -217,14 +217,17 @@ def smoke_installer(work, legacy_setup=None):
             try:
                 if uninstall.is_file():
                     subprocess.run([str(uninstall), *flags], check=True, timeout=60)
-                startup_removed = read_startup(key, STARTUP_NAME) is None
+                    # The uninstaller can continue in a child after its launcher exits.
+                    wait_for(lambda: not installed_in_registry() and not executable.exists()
+                             and read_startup(key, STARTUP_NAME) is None,
+                             "The uninstaller left a registry entry or executable")
             finally:
                 for name in (STARTUP_NAME, LEGACY_STARTUP_NAME):
                     if read_startup(key, name) is not None:
                         winreg.DeleteValue(key, name)
     wait_for(lambda: not installed_in_registry() and not any(link.exists() for link in (*links, *legacy_links))
              and not executable.exists(), "The uninstaller left installation entries")
-    assert save.is_file() and startup_removed
+    assert save.is_file(), "Uninstall removed the save"
     scenario = "v0.1.0 upgrade" if legacy_setup else "clean installation"
     print(f"Piko-Setup.exe: {scenario}, shortcuts, startup command, uninstall and preserved save")
 
