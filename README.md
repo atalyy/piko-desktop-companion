@@ -4,10 +4,10 @@
 <p align="center">Windows masaüstünde küçük bir arkadaş<br>A little companion for your Windows desktop</p>
 
 <p align="center">
-  <a href="https://github.com/atalyy/piko-download/releases/latest/download/Piko-Setup.exe"><img alt="Windows x64 için indir / Download for Windows x64" src="https://img.shields.io/badge/Windows_x64-%C4%B0ndir_%2F_Download-FFCD62?style=for-the-badge&amp;logo=windows&amp;logoColor=FFCD62&amp;labelColor=382415"></a>
+  <a href="https://github.com/atalyy/piko-releases/releases/latest/download/Piko-Setup.exe"><img alt="Windows x64 için indir / Download for Windows x64" src="https://img.shields.io/badge/Windows_x64-%C4%B0ndir_%2F_Download-FFCD62?style=for-the-badge&amp;logo=windows&amp;logoColor=FFCD62&amp;labelColor=382415"></a>
 </p>
 
-<p align="center"><a href="https://github.com/atalyy/piko-download/releases/latest/download/Piko-Portable.exe">Taşınabilir / Portable EXE</a> · <a href="https://github.com/atalyy/piko-download/releases/latest/download/Piko-Portable.zip">Portable ZIP</a> · <a href="https://github.com/atalyy/piko-download/releases/latest/download/SHA256SUMS.txt">SHA-256</a> · <a href="https://atalyy.github.io/piko-download/">Ürün sitesi / Product site</a></p>
+<p align="center"><a href="https://github.com/atalyy/piko-releases/releases/latest/download/Piko-Portable.exe">Taşınabilir / Portable EXE</a> · <a href="https://github.com/atalyy/piko-releases/releases/latest/download/Piko-Portable.zip">Portable ZIP</a> · <a href="https://github.com/atalyy/piko-releases/releases/latest/download/SHA256SUMS.txt">SHA-256</a> · <a href="https://atalyy.github.io/piko-download/">Ürün sitesi / Product site</a></p>
 
 <p align="center">Windows 10 (1809+) / Windows 11 · x64 · v0.3.0</p>
 
@@ -37,10 +37,6 @@ Piko wanders above your Windows taskbar, watches your cursor, and takes the occa
 - **Desktop settings** · Adjust size, sound, and how often Piko moves. Hide Piko from the system tray whenever you like.
 - **Local saves** · Piko's progress and settings are stored on your device.
 
-## İndirme erişimi / Download access
-
-İndirmek için `piko-download` deposuna erişimi olan bir GitHub hesabıyla giriş yap. / To download, sign in to a GitHub account with access to `piko-download`.
-
 ## Ekran görüntüleri / Screenshots
 
 <table align="center">
@@ -56,4 +52,4 @@ Piko wanders above your Windows taskbar, watches your cursor, and takes the occa
   </tr>
 </table>
 
-<p align="center"><a href="https://github.com/atalyy/piko-download/releases/tag/v0.3.0">Sürüm notları / Release notes</a></p>
+<p align="center"><a href="https://github.com/atalyy/piko-releases/releases/tag/v0.3.0">Sürüm notları / Release notes</a></p>
